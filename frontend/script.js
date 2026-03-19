@@ -606,9 +606,73 @@ class FraudDetectionApp {
         console.log('Loading analytics...');
     }
 
-    loadModels() {
-        // Load model-specific data
-        console.log('Loading models...');
+    async loadModels() {
+        try {
+            const response = await fetch(`${this.apiBaseUrl}/api/models/status`);
+            if (response.ok) {
+                const data = await response.json();
+                const models = data.models || [];
+                if (models.length > 0) {
+                    this.renderModelPerformance(models);
+                    this.renderModelCards(models);
+                    return;
+                }
+            }
+        } catch (error) {
+            console.warn('Model status API not available, using static model cards', error);
+        }
+
+        console.log('Using existing static model view');
+    }
+
+    renderModelPerformance(models) {
+        const container = document.querySelector('.model-stats');
+        if (!container) return;
+
+        const performanceModels = models.slice(0, 5);
+        container.innerHTML = performanceModels.map(model => `
+            <div class="model-stat">
+                <span class="model-name">${model.name}</span>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: ${Math.round(model.accuracy)}%"></div>
+                </div>
+                <span class="model-score">${model.accuracy.toFixed(1)}%</span>
+            </div>
+        `).join('');
+    }
+
+    renderModelCards(models) {
+        const container = document.querySelector('.models-grid');
+        if (!container) return;
+
+        const cardsHtml = models.map(model => `
+            <div class="model-card">
+                <div class="model-header">
+                    <h3>${model.name}</h3>
+                    <span class="model-status ${model.status === 'active' ? 'active' : 'training'}">${model.status}</span>
+                </div>
+                <div class="model-metrics">
+                    <div class="metric">
+                        <span class="metric-label">Accuracy</span>
+                        <span class="metric-value">${model.accuracy.toFixed(1)}%</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Precision</span>
+                        <span class="metric-value">${model.precision.toFixed(1)}%</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-label">Recall</span>
+                        <span class="metric-value">${model.recall.toFixed(1)}%</span>
+                    </div>
+                </div>
+                <div class="model-actions">
+                    <button class="btn btn-sm">Monitor</button>
+                    <button class="btn btn-sm">Retrain</button>
+                </div>
+            </div>
+        `).join('');
+
+        container.innerHTML = cardsHtml;
     }
 
     showLoading() {
