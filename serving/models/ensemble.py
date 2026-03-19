@@ -67,17 +67,40 @@ class FraudDetectionEnsemble:
     async def _load_sequence_model(self):
         """Load LSTM/Transformer sequence model"""
         try:
-            model_path = os.path.join(self.settings.model_path, "sequence", "lstm_model.pkl")
-            if os.path.exists(model_path):
-                self.models['lstm'] = joblib.load(model_path)
-                self.model_versions['lstm'] = "1.0.0"
-                logger.info("LSTM model loaded")
-            else:
-                # Create a dummy model for demo
+            try:
+                from .lstm_model import LSTMFraudDetectionModel
+                
+                model_path = os.path.join(self.settings.model_path, "sequence", "lstm_model.pt")
+                
+                # Initialize LSTM model
+                lstm_config = {
+                    'sequence_length': 10,
+                    'input_size': 10,
+                    'hidden_size': 64,
+                    'num_layers': 2,
+                    'output_size': 1,
+                    'dropout': 0.2,
+                    'batch_size': 32,
+                    'learning_rate': 0.001,
+                    'epochs': 50
+                }
+                
+                self.models['lstm'] = LSTMFraudDetectionModel(config=lstm_config)
+                
+                # Try to load pre-trained weights
+                if os.path.exists(model_path):
+                    self.models['lstm'].load(model_path)
+                    self.model_versions['lstm'] = "1.0.0"
+                    logger.info("Pre-trained LSTM model loaded")
+                else:
+                    self.model_versions['lstm'] = "1.0.0-untrained"
+                    logger.info("LSTM model initialized (untrained)")
+                    
+            except ImportError:
+                logger.warning("LSTM model not available, using fallback")
                 from sklearn.ensemble import RandomForestClassifier
                 self.models['lstm'] = RandomForestClassifier(n_estimators=50, random_state=42)
-                self.model_versions['lstm'] = "demo-1.0.0"
-                logger.warning("Using demo LSTM model")
+                self.model_versions['lstm'] = "fallback-1.0.0"
         except Exception as e:
             logger.error(f"Failed to load LSTM model: {e}")
             raise

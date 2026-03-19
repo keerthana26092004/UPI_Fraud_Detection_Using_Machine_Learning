@@ -44,6 +44,7 @@ const Analytics = () => {
   const modelPerformanceData = [
     { model: 'XGBoost', accuracy: 94.5, precision: 92.1, recall: 89.3, f1: 90.7 },
     { model: 'LSTM', accuracy: 91.2, precision: 88.5, recall: 92.1, f1: 90.3 },
+    { model: 'LightGBM', accuracy: 93.8, precision: 91.5, recall: 88.7, f1: 90.1 },
     { model: 'Autoencoder', accuracy: 89.8, precision: 85.2, recall: 94.5, f1: 89.6 },
     { model: 'GNN', accuracy: 92.1, precision: 90.3, recall: 87.8, f1: 89.0 },
     { model: 'Ensemble', accuracy: 96.8, precision: 95.2, recall: 93.7, f1: 94.4 },

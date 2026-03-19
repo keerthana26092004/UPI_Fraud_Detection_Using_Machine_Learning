@@ -1,0 +1,42 @@
+{
+  "demo@example.com": {
+    "id": "1",
+    "first_name": "Demo",
+    "last_name": "User",
+    "email": "demo@example.com",
+    "username": "demo",
+    "password_hash": "3c9054a7af2bb3589fbabb99a4d89963:7fbd04f3b63866454f873542129ccf7baba62233255b44caa2970111f88c109c",
+    "created_at": "2026-03-19T08:39:51.724877",
+    "role": "user"
+  },
+  "test@example.com": {
+    "id": "2",
+    "first_name": "Test",
+    "last_name": "User",
+    "email": "test@example.com",
+    "username": "testuser",
+    "password_hash": "b61ad5cb1584f8b9bfd89185416de8d9:3856fbd1b8247787f5fe313100c6f2aaaae6b82b1b9b3dbc42d1abe412ff6906",
+    "created_at": "2026-03-19T08:47:46.467083",
+    "role": "user"
+  },
+  "sara@gmail.com": {
+    "id": "3",
+    "first_name": "sara",
+    "last_name": "r",
+    "email": "sara@gmail.com",
+    "username": "sara",
+    "password_hash": "d31f2abca43e012e45e2690bfc72000f:0dbca26be670483b58392b2d1f1743e42825799e515d568b105fffecb75a2e51",
+    "created_at": "2026-03-19T08:52:00.224028",
+    "role": "user"
+  },
+  "keerthana@gmail.com": {
+    "id": "4",
+    "first_name": "Keerthana",
+    "last_name": "R",
+    "email": "keerthana@gmail.com",
+    "username": "keerth",
+    "password_hash": "0cfea8ebf1876e6ce9bc486acafb7b1b:b5ab9a00ddbadccb85bb383d4e3a3ef2e48ce3ea2cb9ca6d125f8d594a12bac9",
+    "created_at": "2026-03-19T08:53:20.350701",
+    "role": "user"
+  }
+}

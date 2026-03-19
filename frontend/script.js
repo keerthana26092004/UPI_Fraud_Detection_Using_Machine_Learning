@@ -5,7 +5,30 @@ class FraudDetectionApp {
         this.autoRefreshInterval = null;
         this.isAutoRefresh = false;
         this.chart = null;
+        this.checkAuth();
         this.init();
+    }
+
+    checkAuth() {
+        const token = localStorage.getItem('authToken');
+        const user = localStorage.getItem('user');
+
+        if (!token || !user) {
+            // Not authenticated, redirect to sign in
+            window.location.href = 'signin.html';
+            return;
+        }
+
+        // Set user info in header
+        try {
+            const userData = JSON.parse(user);
+            const userNameElement = document.getElementById('userName');
+            if (userNameElement) {
+                userNameElement.textContent = userData.name || userData.email || 'User';
+            }
+        } catch (e) {
+            console.error('Error parsing user data:', e);
+        }
     }
 
     init() {
@@ -677,6 +700,33 @@ const app = new FraudDetectionApp();
 
 // Make app available globally for HTML onclick handlers if needed
 window.app = app;
+
+// Authentication functions
+function toggleUserMenu() {
+    const dropdown = document.getElementById('userDropdown');
+    if (dropdown) {
+        dropdown.classList.toggle('show');
+    }
+}
+
+function logout() {
+    // Clear authentication data
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('user');
+
+    // Redirect to sign in page
+    window.location.href = 'signin.html';
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', (e) => {
+    const userMenu = document.querySelector('.user-menu');
+    const dropdown = document.getElementById('userDropdown');
+
+    if (userMenu && dropdown && !userMenu.contains(e.target)) {
+        dropdown.classList.remove('show');
+    }
+});
 
 // For module exports compatibility
 if (typeof module !== 'undefined' && module.exports) {

@@ -1,90 +1,92 @@
-import React from 'react';
-import { Card, Row, Col, Statistic, Progress, Table, Tag, Button, Space, Modal, Descriptions } from 'antd';
+import React, { useState, useEffect } from 'react';
+import { Card, Row, Col, Statistic, Progress, Table, Tag, Button, Space, Modal, Descriptions, Spin, Alert } from 'antd';
 import { PlayCircleOutlined, PauseCircleOutlined, ReloadOutlined, EyeOutlined } from '@ant-design/icons';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 const Models = () => {
   const [selectedModel, setSelectedModel] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
+  const [models, setModels] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  // Mock data for models
-  const models = [
-    {
-      key: '1',
-      name: 'XGBoost',
-      version: '1.0.0',
-      status: 'active',
-      accuracy: 94.5,
-      precision: 92.1,
-      recall: 89.3,
-      f1Score: 90.7,
-      lastTrained: '2024-01-15 10:30:00',
-      trainingTime: '2h 15m',
-      predictions: 12543,
-      errors: 12,
-      latency: 45,
-    },
-    {
-      key: '2',
-      name: 'LSTM',
-      version: '1.0.0',
-      status: 'active',
-      accuracy: 91.2,
-      precision: 88.5,
-      recall: 92.1,
-      f1Score: 90.3,
-      lastTrained: '2024-01-15 08:45:00',
-      trainingTime: '4h 30m',
-      predictions: 12543,
-      errors: 8,
-      latency: 67,
-    },
-    {
-      key: '3',
-      name: 'Autoencoder',
-      version: '1.0.0',
-      status: 'active',
-      accuracy: 89.8,
-      precision: 85.2,
-      recall: 94.5,
-      f1Score: 89.6,
-      lastTrained: '2024-01-15 06:20:00',
-      trainingTime: '3h 45m',
-      predictions: 12543,
-      errors: 15,
-      latency: 52,
-    },
-    {
-      key: '4',
-      name: 'GNN',
-      version: '1.0.0',
-      status: 'training',
-      accuracy: 92.1,
-      precision: 90.3,
-      recall: 87.8,
-      f1Score: 89.0,
-      lastTrained: '2024-01-15 12:00:00',
-      trainingTime: '6h 20m',
-      predictions: 12543,
-      errors: 5,
-      latency: 89,
-    },
-    {
-      key: '5',
-      name: 'Ensemble',
-      version: '1.0.0',
-      status: 'active',
-      accuracy: 96.8,
-      precision: 95.2,
-      recall: 93.7,
-      f1Score: 94.4,
-      lastTrained: '2024-01-15 14:15:00',
-      trainingTime: '1h 30m',
-      predictions: 12543,
-      errors: 3,
-      latency: 78,
-    },
-  ];
+  // Fetch models data from API
+  useEffect(() => {
+    const fetchModels = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        // Try the primary endpoint first, then fallback
+        let response = await fetch('http://localhost:8000/api/models/status').catch(() => null);
+        
+        if (!response) {
+          // Fallback to alternative endpoint
+          response = await fetch('http://localhost:8000/models/status');
+        }
+        
+        if (!response || !response.ok) {
+          throw new Error(`API error: ${response ? response.status : 'No response'}`);
+        }
+        
+        const data = await response.json();
+        
+        // Transform API response to table format
+        const formattedModels = Array.isArray(data) ? data : (data.models || data || []);
+        
+        const tableModels = formattedModels.map((model, index) => {
+          // Parse percentage values (remove '%' if present)
+          const parsePercent = (value) => {
+            if (typeof value === 'string') {
+              return parseFloat(value.replace('%', ''));
+            }
+            return value;
+          };
+          
+          // Parse latency (remove 'ms' if present)
+          const parseLatency = (value) => {
+            if (typeof value === 'string') {
+              return parseFloat(value.replace('ms', ''));
+            }
+            return value;
+          };
+          
+          return {
+            key: String(index + 1),
+            name: model.name || 'Unknown',
+            version: model.version || '1.0.0',
+            status: model.status || 'active',
+            accuracy: parsePercent(model.accuracy || 0),
+            precision: parsePercent(model.precision || 0),
+            recall: parsePercent(model.recall || 0),
+            f1Score: parsePercent(model.f1_score || model.f1Score || 0),
+            lastTrained: model.last_trained || model.lastTrained || new Date().toLocaleString(),
+            trainingTime: model.training_time || model.trainingTime || 'N/A',
+            predictions: model.total_predictions || model.predictions || 0,
+            errors: model.errors || 0,
+            latency: parseLatency(model.average_latency || model.latency || 0),
+            details: model.details || {},
+            type: model.type || 'Model'
+          };
+        });
+        
+        setModels(tableModels);
+      } catch (err) {
+        console.error('Error fetching models:', err);
+        setError(`Failed to load models: ${err.message}`);
+        // Show fallback data on error
+        setModels([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchModels();
+    
+    // Refresh models every 30 seconds
+    const interval = setInterval(fetchModels, 30000);
+    
+    return () => clearInterval(interval);
+  }, []);
 
   const performanceData = [
     { date: '2024-01-01', accuracy: 94.2, precision: 91.8, recall: 88.5 },
@@ -204,12 +206,14 @@ const Models = () => {
 
   return (
     <div>
+      {error && <Alert message={error} type="error" showIcon style={{ marginBottom: 16 }} />}
+      
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
         <Col xs={24} sm={12} lg={6}>
           <Card>
             <Statistic
               title="Active Models"
-              value={4}
+              value={models.filter(m => m.status === 'active').length}
               valueStyle={{ color: '#52c41a' }}
             />
           </Card>
@@ -218,7 +222,7 @@ const Models = () => {
           <Card>
             <Statistic
               title="Training Models"
-              value={1}
+              value={models.filter(m => m.status === 'training').length}
               valueStyle={{ color: '#1890ff' }}
             />
           </Card>
@@ -227,7 +231,7 @@ const Models = () => {
           <Card>
             <Statistic
               title="Average Accuracy"
-              value={92.9}
+              value={models.length > 0 ? (models.reduce((sum, m) => sum + m.accuracy, 0) / models.length).toFixed(1) : 0}
               precision={1}
               suffix="%"
               valueStyle={{ color: '#52c41a' }}
@@ -238,7 +242,7 @@ const Models = () => {
           <Card>
             <Statistic
               title="Average Latency"
-              value={66.2}
+              value={models.length > 0 ? (models.reduce((sum, m) => sum + m.latency, 0) / models.length).toFixed(1) : 0}
               precision={1}
               suffix="ms"
               valueStyle={{ color: '#1890ff' }}
@@ -270,19 +274,28 @@ const Models = () => {
           <Button type="primary">Deploy New Model</Button>
           <Button>Bulk Retrain</Button>
           <Button>Export Models</Button>
+          <Button onClick={() => window.location.reload()}>Refresh</Button>
         </Space>
 
-        <Table
-          columns={columns}
-          dataSource={models}
-          pagination={{
-            pageSize: 10,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} models`,
-          }}
-          scroll={{ x: 1200 }}
-        />
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '50px' }}>
+            <Spin size="large" tip="Loading models..." />
+          </div>
+        ) : models.length === 0 ? (
+          <Alert message="No models available" type="info" showIcon />
+        ) : (
+          <Table
+            columns={columns}
+            dataSource={models}
+            pagination={{
+              pageSize: 10,
+              showSizeChanger: true,
+              showQuickJumper: true,
+              showTotal: (total, range) => `${range[0]}-${range[1]} of ${total} models`,
+            }}
+            scroll={{ x: 1200 }}
+          />
+        )}
       </Card>
 
       <Modal
@@ -304,6 +317,9 @@ const Models = () => {
             <Descriptions bordered column={2}>
               <Descriptions.Item label="Model Name" span={2}>
                 {selectedModel.name}
+              </Descriptions.Item>
+              <Descriptions.Item label="Type">
+                {selectedModel.type}
               </Descriptions.Item>
               <Descriptions.Item label="Version">
                 {selectedModel.version}
@@ -349,19 +365,25 @@ const Models = () => {
 
             <div style={{ marginTop: 16 }}>
               <h4>Model Configuration</h4>
-              <pre style={{ background: '#f5f5f5', padding: 12, borderRadius: 4 }}>
+              <pre style={{ background: '#f5f5f5', padding: 12, borderRadius: 4, overflow: 'auto' }}>
                 {JSON.stringify({
                   algorithm: selectedModel.name,
+                  type: selectedModel.type,
                   version: selectedModel.version,
-                  parameters: {
-                    learning_rate: 0.1,
-                    max_depth: 6,
-                    n_estimators: 100,
-                    random_state: 42
-                  },
-                  features: 20,
-                  training_samples: 100000,
-                  validation_samples: 20000
+                  // Show LSTM-specific details if available
+                  ...(selectedModel.details && Object.keys(selectedModel.details).length > 0 ? {
+                    model_specific_details: selectedModel.details
+                  } : {
+                    parameters: {
+                      learning_rate: 0.1,
+                      max_depth: 6,
+                      n_estimators: 100,
+                      random_state: 42
+                    },
+                    features: 20,
+                    training_samples: 100000,
+                    validation_samples: 20000
+                  })
                 }, null, 2)}
               </pre>
             </div>

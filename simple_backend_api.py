@@ -251,27 +251,102 @@ async def get_models_status():
         "models": [
             {
                 "name": "XGBoost",
+                "type": "Gradient Boosting",
+                "version": "1.0.0",
                 "status": "active",
                 "accuracy": f"{random.uniform(92, 96):.1f}%",
-                "last_trained": "2024-01-15T10:30:00Z"
+                "precision": f"{random.uniform(90, 95):.1f}%",
+                "recall": f"{random.uniform(85, 92):.1f}%",
+                "f1_score": f"{random.uniform(88, 94):.1f}%",
+                "last_trained": "2024-01-15T10:30:00Z",
+                "training_time": "2h 15m",
+                "predictions": 12543,
+                "errors": 12,
+                "latency": "45ms"
+            },
+            {
+                "name": "LSTM",
+                "type": "Sequence Neural Network",
+                "version": "1.0.0",
+                "status": "active",
+                "accuracy": f"{random.uniform(91, 94):.1f}%",
+                "precision": f"{random.uniform(88, 92):.1f}%",
+                "recall": f"{random.uniform(89, 93):.1f}%",
+                "f1_score": f"{random.uniform(88, 92):.1f}%",
+                "last_trained": "2024-01-15T08:45:00Z",
+                "training_time": "4h 30m",
+                "predictions": 12543,
+                "errors": 8,
+                "latency": "67ms",
+                "details": {
+                    "input_size": 10,
+                    "hidden_size": 64,
+                    "num_layers": 2,
+                    "sequence_length": 10,
+                    "dropout": 0.2,
+                    "device": "CPU"
+                }
             },
             {
                 "name": "LightGBM", 
+                "type": "Gradient Boosting",
+                "version": "1.0.0",
                 "status": "active",
                 "accuracy": f"{random.uniform(90, 95):.1f}%",
-                "last_trained": "2024-01-15T10:25:00Z"
+                "precision": f"{random.uniform(88, 93):.1f}%",
+                "recall": f"{random.uniform(85, 91):.1f}%",
+                "f1_score": f"{random.uniform(86, 92):.1f}%",
+                "last_trained": "2024-01-15T10:25:00Z",
+                "training_time": "1h 45m",
+                "predictions": 12543,
+                "errors": 10,
+                "latency": "38ms"
             },
             {
-                "name": "Random Forest",
-                "status": "active", 
-                "accuracy": f"{random.uniform(88, 93):.1f}%",
-                "last_trained": "2024-01-15T10:20:00Z"
-            },
-            {
-                "name": "Isolation Forest",
+                "name": "Autoencoder",
+                "type": "Anomaly Detection",
+                "version": "1.0.0",
                 "status": "active",
-                "accuracy": f"{random.uniform(85, 90):.1f}%", 
-                "last_trained": "2024-01-15T10:15:00Z"
+                "accuracy": f"{random.uniform(89, 92):.1f}%",
+                "precision": f"{random.uniform(85, 90):.1f}%",
+                "recall": f"{random.uniform(90, 95):.1f}%",
+                "f1_score": f"{random.uniform(87, 92):.1f}%",
+                "last_trained": "2024-01-15T06:20:00Z",
+                "training_time": "3h 45m",
+                "predictions": 12543,
+                "errors": 15,
+                "latency": "52ms"
+            },
+            {
+                "name": "GNN",
+                "type": "Graph Neural Network",
+                "version": "1.0.0",
+                "status": "training",
+                "accuracy": f"{random.uniform(91, 94):.1f}%",
+                "precision": f"{random.uniform(89, 92):.1f}%",
+                "recall": f"{random.uniform(87, 91):.1f}%",
+                "f1_score": f"{random.uniform(88, 91):.1f}%",
+                "last_trained": "2024-01-15T12:00:00Z",
+                "training_time": "6h 20m",
+                "predictions": 12543,
+                "errors": 5,
+                "latency": "89ms"
+            },
+            {
+                "name": "Ensemble",
+                "type": "Meta-Learner",
+                "version": "1.0.0",
+                "status": "active",
+                "accuracy": f"{random.uniform(96, 98):.1f}%",
+                "precision": f"{random.uniform(94, 97):.1f}%",
+                "recall": f"{random.uniform(92, 95):.1f}%",
+                "f1_score": f"{random.uniform(93, 96):.1f}%",
+                "last_trained": "2024-01-15T14:15:00Z",
+                "training_time": "1h 30m",
+                "predictions": 12543,
+                "errors": 3,
+                "latency": "78ms",
+                "ensemble_models": ["XGBoost", "LSTM", "LightGBM", "Autoencoder", "GNN"]
             }
         ]
     }

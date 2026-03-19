@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Simple HTTP server to serve the UPI Fraud Detection Frontend
+Simple HTTP server to serve the UPI Fraud Detection Frontend with Authentication
 """
 
 import http.server
@@ -8,7 +8,18 @@ import socketserver
 import webbrowser
 import os
 import sys
+import json
+import hashlib
+import secrets
 from pathlib import Path
+from datetime import datetime, timedelta
+from urllib.parse import urlparse, parse_qs
+
+# Import auth manager
+from auth_api import AuthManager
+
+# Global auth manager
+auth_manager = AuthManager()
 
 class CustomHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
@@ -18,10 +29,105 @@ class CustomHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Access-Control-Allow-Headers', 'Content-Type')
         super().end_headers()
 
+    def do_GET(self):
+        # Handle authentication pages
+        if self.path == '/' or self.path == '/index.html':
+            self.path = '/index.html'
+        elif self.path == '/signin' or self.path == '/signin.html':
+            self.path = '/signin.html'
+        elif self.path == '/signup' or self.path == '/signup.html':
+            self.path = '/signup.html'
+
+        return super().do_GET()
+
+    def do_POST(self):
+        # Handle authentication API endpoints
+        if self.path == '/api/auth/signup':
+            self.handle_signup()
+        elif self.path == '/api/auth/signin':
+            self.handle_signin()
+        else:
+            self.send_error(404, "Endpoint not found")
+
     def do_OPTIONS(self):
         # Handle preflight requests
         self.send_response(200)
         self.end_headers()
+
+    def handle_signup(self):
+        """Handle user registration"""
+        try:
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            data = json.loads(post_data.decode('utf-8'))
+
+            # Validate required fields
+            required_fields = ['firstName', 'lastName', 'email', 'username', 'password']
+            for field in required_fields:
+                if not data.get(field):
+                    self.send_json_response(400, {"success": False, "message": f"{field} is required"})
+                    return
+
+            if len(data['password']) < 8:
+                self.send_json_response(400, {"success": False, "message": "Password must be at least 8 characters"})
+                return
+
+            # Create user
+            user = auth_manager.create_user(
+                data['firstName'],
+                data['lastName'],
+                data['email'],
+                data['username'],
+                data['password']
+            )
+
+            self.send_json_response(200, {
+                "success": True,
+                "message": "Account created successfully"
+            })
+
+        except ValueError as e:
+            self.send_json_response(400, {"success": False, "message": str(e)})
+        except Exception as e:
+            print(f"Signup error: {e}")
+            self.send_json_response(500, {"success": False, "message": "Internal server error"})
+
+    def handle_signin(self):
+        """Handle user authentication"""
+        try:
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            data = json.loads(post_data.decode('utf-8'))
+
+            # Validate required fields
+            if not data.get('email') or not data.get('password'):
+                self.send_json_response(400, {"success": False, "message": "Email and password are required"})
+                return
+
+            # Authenticate user
+            result = auth_manager.authenticate_user(data['email'], data['password'])
+
+            if not result:
+                self.send_json_response(401, {"success": False, "message": "Invalid credentials"})
+                return
+
+            self.send_json_response(200, {
+                "success": True,
+                "message": "Sign in successful",
+                "token": result['token'],
+                "user": result['user']
+            })
+
+        except Exception as e:
+            print(f"Signin error: {e}")
+            self.send_json_response(500, {"success": False, "message": "Internal server error"})
+
+    def send_json_response(self, status_code, data):
+        """Send JSON response"""
+        self.send_response(status_code)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(data).encode('utf-8'))
 
 def start_frontend_server(port=3000):
     """Start the frontend server"""
@@ -29,7 +135,20 @@ def start_frontend_server(port=3000):
         # Change to frontend directory
         frontend_dir = Path(__file__).parent
         os.chdir(frontend_dir)
-        
+
+        # Create demo user if it doesn't exist
+        try:
+            auth_manager.create_user(
+                first_name="Demo",
+                last_name="User",
+                email="demo@example.com",
+                username="demo",
+                password="demo123"
+            )
+            print("✅ Demo user created: demo@example.com / demo123")
+        except ValueError:
+            print("ℹ️  Demo user already exists")
+
         # Create server
         with socketserver.TCPServer(("", port), CustomHTTPRequestHandler) as httpd:
             print(f"🚀 Frontend server starting on http://localhost:{port}")
