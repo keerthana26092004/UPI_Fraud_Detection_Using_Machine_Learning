@@ -62,7 +62,7 @@ class AuthManager:
         except:
             return False
 
-    def create_user(self, first_name: str, last_name: str, email: str, username: str, password: str) -> Dict:
+    def create_user(self, first_name: str, last_name: str, email: str, username: str, password: str, role: str = 'user') -> Dict:
         """Create a new user"""
         if email in self.users or username in [u['username'] for u in self.users.values()]:
             raise ValueError("User already exists")
@@ -76,7 +76,7 @@ class AuthManager:
             'username': username,
             'password_hash': self.hash_password(password),
             'created_at': datetime.now().isoformat(),
-            'role': 'user'
+            'role': role
         }
 
         self.users[email] = user
@@ -147,6 +147,40 @@ class AuthManager:
             'username': user['username'],
             'role': user['role']
         }
+
+    def get_all_users(self) -> list:
+        """Return a list of all users without sensitive info"""
+        safe_users = []
+        for user_data in self.users.values():
+            safe_users.append({
+                'id': user_data['id'],
+                'name': f"{user_data['first_name']} {user_data['last_name']}",
+                'email': user_data['email'],
+                'username': user_data['username'],
+                'role': user_data['role'],
+                'created_at': user_data['created_at']
+            })
+        return safe_users
+
+    def delete_user(self, user_id: str) -> bool:
+        """Delete a user by ID"""
+        for email, user_data in list(self.users.items()):
+            if user_data['id'] == user_id:
+                del self.users[email]
+                self.save_users()
+                return True
+        return False
+
+    def update_user(self, user_id: str, data: dict) -> bool:
+        """Update user details"""
+        for email, user_data in self.users.items():
+            if user_data['id'] == user_id:
+                if 'firstName' in data: user_data['first_name'] = data['firstName']
+                if 'lastName' in data: user_data['last_name'] = data['lastName']
+                if 'role' in data: user_data['role'] = data['role']
+                self.save_users()
+                return True
+        return False
 
 # Global auth manager instance
 auth_manager = AuthManager()

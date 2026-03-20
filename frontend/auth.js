@@ -1,5 +1,5 @@
 // Authentication JavaScript
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', function () {
     // Initialize forms
     const signinForm = document.getElementById('signinForm');
     const signupForm = document.getElementById('signupForm');
@@ -211,6 +211,7 @@ async function handleSignup(e) {
         email: formData.get('email'),
         username: formData.get('username'),
         password: formData.get('password'),
+        role: formData.get('role'),
         terms: formData.get('terms') === 'on'
     };
 

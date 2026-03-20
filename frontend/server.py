@@ -37,6 +37,9 @@ class CustomHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.path = '/signin.html'
         elif self.path == '/signup' or self.path == '/signup.html':
             self.path = '/signup.html'
+        elif self.path == '/api/users':
+            self.handle_get_users()
+            return
 
         return super().do_GET()
 
@@ -46,6 +49,24 @@ class CustomHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.handle_signup()
         elif self.path == '/api/auth/signin':
             self.handle_signin()
+        elif self.path == '/api/users':
+            self.handle_create_user()
+        else:
+            self.send_error(404, "Endpoint not found")
+
+    def do_PUT(self):
+        # Handle user updates
+        if self.path.startswith('/api/users/'):
+            user_id = self.path.split('/')[-1]
+            self.handle_update_user(user_id)
+        else:
+            self.send_error(404, "Endpoint not found")
+
+    def do_DELETE(self):
+        # Handle user deletion
+        if self.path.startswith('/api/users/'):
+            user_id = self.path.split('/')[-1]
+            self.handle_delete_user(user_id)
         else:
             self.send_error(404, "Endpoint not found")
 
@@ -73,12 +94,14 @@ class CustomHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 return
 
             # Create user
+            role = data.get('role', 'user')
             user = auth_manager.create_user(
                 data['firstName'],
                 data['lastName'],
                 data['email'],
                 data['username'],
-                data['password']
+                data['password'],
+                role
             )
 
             self.send_json_response(200, {
@@ -128,6 +151,62 @@ class CustomHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Content-Type', 'application/json')
         self.end_headers()
         self.wfile.write(json.dumps(data).encode('utf-8'))
+
+    def handle_get_users(self):
+        """Handle request to get all users"""
+        try:
+            users = auth_manager.get_all_users()
+            self.send_json_response(200, {"success": True, "users": users})
+        except Exception as e:
+            self.send_json_response(500, {"success": False, "message": str(e)})
+
+    def handle_delete_user(self, user_id):
+        """Handle request to delete a user"""
+        try:
+            success = auth_manager.delete_user(user_id)
+            if success:
+                self.send_json_response(200, {"success": True, "message": "User deleted"})
+            else:
+                self.send_json_response(404, {"success": False, "message": "User not found"})
+        except Exception as e:
+            self.send_json_response(500, {"success": False, "message": str(e)})
+
+    def handle_create_user(self):
+        """Handle request to create a user"""
+        try:
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            data = json.loads(post_data.decode('utf-8'))
+
+            role = data.get('role', 'user')
+            user = auth_manager.create_user(
+                data['firstName'],
+                data['lastName'],
+                data['email'],
+                data['username'],
+                data['password'],
+                role
+            )
+            self.send_json_response(200, {"success": True, "message": "User created successfully"})
+        except ValueError as e:
+            self.send_json_response(400, {"success": False, "message": str(e)})
+        except Exception as e:
+            self.send_json_response(500, {"success": False, "message": "Internal server error"})
+
+    def handle_update_user(self, user_id):
+        """Handle request to update a user"""
+        try:
+            content_length = int(self.headers['Content-Length'])
+            post_data = self.rfile.read(content_length)
+            data = json.loads(post_data.decode('utf-8'))
+            
+            success = auth_manager.update_user(user_id, data)
+            if success:
+                self.send_json_response(200, {"success": True, "message": "User updated"})
+            else:
+                self.send_json_response(404, {"success": False, "message": "User not found"})
+        except Exception as e:
+            self.send_json_response(500, {"success": False, "message": str(e)})
 
 def start_frontend_server(port=3000):
     """Start the frontend server"""

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,6 +9,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
+
 <body>
     <div class="app-container">
         <!-- Header -->
@@ -53,29 +55,33 @@
             <!-- Sidebar -->
             <aside class="sidebar">
                 <nav class="nav-menu">
-                    <a href="#dashboard" class="nav-item active" data-section="dashboard">
+                    <a href="#dashboard" class="nav-item user-only active" data-section="dashboard">
                         <i class="fas fa-tachometer-alt"></i>
                         <span>Dashboard</span>
                     </a>
-                    <a href="#transactions" class="nav-item" data-section="transactions">
+                    <a href="#transactions" class="nav-item user-only" data-section="transactions">
                         <i class="fas fa-exchange-alt"></i>
                         <span>Transactions</span>
                     </a>
-                    <a href="#analytics" class="nav-item" data-section="analytics">
+                    <a href="#analytics" class="nav-item user-only" data-section="analytics">
                         <i class="fas fa-chart-line"></i>
                         <span>Analytics</span>
                     </a>
-                    <a href="#models" class="nav-item" data-section="models">
+                    <a href="#models" class="nav-item user-only" data-section="models">
                         <i class="fas fa-brain"></i>
                         <span>ML Models</span>
                     </a>
-                    <a href="#alerts" class="nav-item" data-section="alerts">
+                    <a href="#alerts" class="nav-item user-only" data-section="alerts">
                         <i class="fas fa-bell"></i>
                         <span>Alerts</span>
                     </a>
-                    <a href="#settings" class="nav-item" data-section="settings">
+                    <a href="#settings" class="nav-item user-only" data-section="settings">
                         <i class="fas fa-cog"></i>
                         <span>Settings</span>
+                    </a>
+                    <a href="#users" class="nav-item admin-only" data-section="users" style="display: none;">
+                        <i class="fas fa-users"></i>
+                        <span>User Management</span>
                     </a>
                 </nav>
             </aside>
@@ -242,6 +248,18 @@
 
                     <div class="analysis-result" id="analysisResult" style="display: none;">
                         <!-- Analysis results will be shown here -->
+                    </div>
+
+                    <div class="card mt-4" style="margin-top: 2rem;">
+                        <div class="card-header">
+                            <h3>Analysis History</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="transactions-list" id="analysisHistoryList">
+                                <div style="padding: 1rem; text-align: center; color: #718096;">No transactions analyzed
+                                    yet.</div>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
@@ -459,7 +477,8 @@
                                 </div>
                                 <div class="setting-item">
                                     <label>Medium Risk Threshold</label>
-                                    <input type="range" min="0" max="1" step="0.01" value="0.5" id="mediumRiskThreshold">
+                                    <input type="range" min="0" max="1" step="0.01" value="0.5"
+                                        id="mediumRiskThreshold">
                                     <span class="threshold-value">0.5</span>
                                 </div>
                             </div>
@@ -489,6 +508,80 @@
                         </div>
                     </div>
                 </section>
+
+                <!-- Users Section (Admin Only) -->
+                <section id="users" class="content-section">
+                    <div class="section-header">
+                        <h2>User Management</h2>
+                        <div class="section-actions">
+                            <button class="btn btn-primary"
+                                onclick="if(window.fraudApp) window.fraudApp.openCreateUserModal()">
+                                <i class="fas fa-plus"></i> Add User
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Registered Users</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="transactions-list" id="usersList">
+                                <div style="padding: 1rem; text-align: center; color: #718096;">Loading users...</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- User Modal (Create/Edit) -->
+                <div id="userModal" class="modal"
+                    style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center;">
+                    <div class="modal-content card" style="width: 100%; max-width: 500px; padding: 2rem;">
+                        <div class="modal-header"
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                            <h3 id="userModalTitle">Add User</h3>
+                            <button onclick="if(window.fraudApp) window.fraudApp.closeUserModal()"
+                                style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">&times;</button>
+                        </div>
+                        <form id="userForm">
+                            <input type="hidden" id="modalUserId">
+                            <div class="form-group">
+                                <label>First Name</label>
+                                <input type="text" id="modalFirstName" required
+                                    style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                            </div>
+                            <div class="form-group">
+                                <label>Last Name</label>
+                                <input type="text" id="modalLastName" required
+                                    style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                            </div>
+                            <div class="form-group" id="modalEmailGroup">
+                                <label>Email</label>
+                                <input type="email" id="modalEmail" required
+                                    style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                            </div>
+                            <div class="form-group" id="modalUsernameGroup">
+                                <label>Username</label>
+                                <input type="text" id="modalUsername" required
+                                    style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                            </div>
+                            <div class="form-group" id="modalPasswordGroup">
+                                <label>Password</label>
+                                <input type="password" id="modalPassword"
+                                    style="width: 100%; padding: 0.5rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                            </div>
+                            <div class="form-group">
+                                <label>Role</label>
+                                <select id="modalRole" required
+                                    style="width: 100%; padding: 0.5rem; margin-bottom: 1.5rem; border: 1px solid #e2e8f0; border-radius: 4px;">
+                                    <option value="user">User</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%;">Save</button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </main>
     </div>
@@ -506,4 +599,5 @@
 
     <script src="script.js"></script>
 </body>
+
 </html>
