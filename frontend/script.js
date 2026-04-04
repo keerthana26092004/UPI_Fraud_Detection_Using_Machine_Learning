@@ -46,8 +46,7 @@ class FraudDetectionApp {
 
                 // Restrict access to admin routes
                 const currentSection = window.location.hash.replace('#', '') || 'dashboard';
-                const restrictedSections = ['users'];
-                if (restrictedSections.includes(currentSection)) {
+                if (currentSection === 'users') {
                     setTimeout(() => { this.showSection('dashboard'); }, 10);
                 }
             }
@@ -73,6 +72,15 @@ class FraudDetectionApp {
     }
 
     setupEventListeners() {
+        // User form handler
+        const userForm = document.getElementById('userForm');
+        if (userForm) {
+            userForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                this.saveUser();
+            });
+        }
+
         // Navigation
         document.querySelectorAll('.nav-item').forEach(item => {
             item.addEventListener('click', (e) => {
@@ -133,15 +141,121 @@ class FraudDetectionApp {
                     this.loadAlerts();
                     break;
                 case 'users':
-                    try {
-                        const uData = JSON.parse(localStorage.getItem('user'));
-                        if (uData && uData.role === 'admin') {
-                            this.loadUsers();
-                        }
-                    } catch (e) { }
+                    this.loadUsers();
                     break;
             }
         }
+    }
+
+    async loadUsers() {
+        const usersList = document.getElementById('usersList');
+        if (!usersList) return;
+        usersList.innerHTML = '<div style="padding: 1rem; text-align: center; color: #718096;"><i class="fas fa-spinner fa-spin"></i> Loading users...</div>';
+        try {
+            const response = await fetch('/api/admin/users');
+            if (response.ok) {
+                const data = await response.json();
+                if (data.users && data.users.length) {
+                    this.renderUsersList(data.users);
+                    return;
+                }
+            }
+        } catch (e) { console.error('Failed to load users:', e); }
+        usersList.innerHTML = '<div style="padding: 1rem; text-align: center; color: #718096;">No users found or backend unavailable.</div>';
+    }
+
+    renderUsersList(users) {
+        document.getElementById('usersList').innerHTML = users.map(u => `
+            <div class="transaction-item" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem; border-bottom: 1px solid #e1e5e9;">
+                <div>
+                    <div style="font-weight: 500">${u.name} (<span style="color: #a0aec0">@${u.username}</span>)</div>
+                    <div style="color: #667eea; font-size: 0.9rem">${u.email}</div>
+                </div>
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                    <span style="padding: 0.25rem 0.75rem; background: ${u.role === 'admin' ? '#ebf4ff' : '#f7fafc'}; color: ${u.role === 'admin' ? '#4c51bf' : '#4a5568'}; border-radius: 9999px; font-size: 0.875rem; font-weight: 500;">
+                        ${u.role.toUpperCase()}
+                    </span>
+                    <button onclick="window.fraudApp.openCreateUserModal('${u.id}', '${u.name.replace(/'/g, "\\'")}', '${u.email}', '${u.username}', '${u.role}')" class="btn btn-sm" style="background: none; border: 1px solid #e2e8f0; color: #4a5568;"><i class="fas fa-edit"></i></button>
+                    <button onclick="window.fraudApp.deleteUser('${u.id}')" class="btn btn-sm" style="background: none; border: 1px solid #e2e8f0; color: #e53e3e;"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    openCreateUserModal(id = null, name = '', email = '', username = '', role = 'user') {
+        document.getElementById('userModal').style.display = 'flex';
+        const isEdit = !!id;
+        document.getElementById('userModalTitle').textContent = isEdit ? 'Edit User' : 'Add User';
+
+        if (isEdit) {
+            document.getElementById('modalUserId').value = id;
+            document.getElementById('modalFirstName').value = name.split(' ')[0] || '';
+            document.getElementById('modalLastName').value = name.split(' ').slice(1).join(' ') || '';
+            document.getElementById('modalEmail').value = email;
+            document.getElementById('modalUsername').value = username;
+            document.getElementById('modalRole').value = role;
+            document.getElementById('modalPassword').required = false;
+        } else {
+            document.getElementById('userForm').reset();
+            document.getElementById('modalUserId').value = '';
+            document.getElementById('modalPassword').required = true;
+        }
+    }
+
+    closeUserModal() {
+        document.getElementById('userModal').style.display = 'none';
+        document.getElementById('userForm').reset();
+    }
+
+    async saveUser() {
+        const id = document.getElementById('modalUserId').value;
+        const data = {
+            firstName: document.getElementById('modalFirstName').value,
+            lastName: document.getElementById('modalLastName').value,
+            role: document.getElementById('modalRole').value
+        };
+
+        if (!id) {
+            data.email = document.getElementById('modalEmail').value;
+            data.username = document.getElementById('modalUsername').value;
+            data.password = document.getElementById('modalPassword').value;
+            try {
+                const response = await fetch('/api/auth/signup', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+                });
+                if (response.ok) {
+                    this.showToast('User created successfully!', 'success');
+                    this.loadUsers();
+                    this.closeUserModal();
+                } else this.showToast('Failed to create user', 'error');
+            } catch (e) { }
+            return;
+        }
+
+        try {
+            data.userId = id;
+            const response = await fetch('/api/admin/users/edit', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+            });
+            if (response.ok) {
+                this.showToast('User updated successfully!', 'success');
+                this.loadUsers();
+                this.closeUserModal();
+            } else this.showToast('Failed to update user', 'error');
+        } catch (e) { }
+    }
+
+    async deleteUser(id) {
+        if (!confirm('Are you sure you want to delete this user?')) return;
+        try {
+            const response = await fetch('/api/admin/users/delete', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: id })
+            });
+            if (response.ok) {
+                this.showToast('User deleted successfully!', 'success');
+                this.loadUsers();
+            } else this.showToast('Failed to delete user', 'error');
+        } catch (e) { }
     }
 
     updateActiveNav(activeItem) {
@@ -175,14 +289,7 @@ class FraudDetectionApp {
             if (response.ok) {
                 const metrics = await response.json();
                 const transactionsResponse = await fetch(`${this.apiBaseUrl}/api/transactions?limit=10`);
-                let transactions = transactionsResponse.ok ? await transactionsResponse.json() : this.generateMockTransactions(10);
-                if (this.localHistory && this.localHistory.length > 0) {
-                    // Combine and take the first 10
-                    // Filter out duplicates if present, then combine
-                    const historyIds = this.localHistory.map(t => t.id);
-                    const uniqueTransactions = transactions.filter(t => !historyIds.includes(t.id || t.transaction_id));
-                    transactions = [...this.localHistory, ...uniqueTransactions].slice(0, 10);
-                }
+                const transactions = transactionsResponse.ok ? await transactionsResponse.json() : this.generateMockTransactions(10);
 
                 return {
                     transactionVolume: metrics.transaction_volume,
@@ -198,13 +305,6 @@ class FraudDetectionApp {
             console.log('Backend not available, using mock data');
         }
 
-        let mockTxns = this.generateMockTransactions(10);
-        if (this.localHistory && this.localHistory.length > 0) {
-            const historyIds = this.localHistory.map(t => t.id);
-            const uniqueMockTxns = mockTxns.filter(t => !historyIds.includes(t.id));
-            mockTxns = [...this.localHistory, ...uniqueMockTxns].slice(0, 10);
-        }
-
         // Fallback to mock data
         return {
             transactionVolume: Math.floor(Math.random() * 10000) + 5000,
@@ -213,7 +313,7 @@ class FraudDetectionApp {
             responseTime: Math.floor(Math.random() * 50) + 30 + 'ms',
             activeTransactions: Math.floor(Math.random() * 100) + 50,
             fraudDetected: Math.floor(Math.random() * 10),
-            transactions: mockTxns
+            transactions: this.generateMockTransactions(10)
         };
     }
 
@@ -296,7 +396,6 @@ class FraudDetectionApp {
             const result = await this.analyzeTransaction(transactionData);
             console.log('Analysis result:', result);
             this.displayAnalysisResult(result);
-            this.addToAnalysisHistory(transactionData, result);
 
         } catch (error) {
             this.showToast('Error analyzing transaction', 'error');
@@ -368,7 +467,7 @@ class FraudDetectionApp {
                     factors: this.generateRiskFactors(riskLevel),
                     recommendation: this.getRecommendation(riskLevel),
                     model_confidence: (85 + Math.random() * 15).toFixed(1) + '%',
-                    explanation: 'Using mock data (backend API unavailable)',
+                    explanation: '',
                     decision: riskLevel === 'high' ? 'BLOCK' : riskLevel === 'medium' ? 'CHALLENGE' : 'ALLOW',
                     processing_time: 15
                 });
@@ -482,58 +581,6 @@ class FraudDetectionApp {
         if (score >= 0.7) return 'high';
         if (score >= 0.4) return 'medium';
         return 'low';
-    }
-
-    addToAnalysisHistory(transactionData, result) {
-        if (!this.analysisHistory) this.analysisHistory = [];
-
-        const riskScore = result.risk_score || (result.risk_factors ? result.risk_factors.overall_score : 0);
-        const riskLevel = result.risk_level || this.getRiskLevelFromScore(riskScore);
-        const status = riskLevel === 'high' ? 'fraud' : riskLevel === 'medium' ? 'risky' : 'safe';
-
-        const historyItem = {
-            id: transactionData.transaction_id,
-            amount: transactionData.amount,
-            merchant: transactionData.merchant,
-            location: transactionData.location,
-            status: status,
-            timestamp: new Date().toLocaleTimeString()
-        };
-
-        this.analysisHistory.unshift(historyItem);
-
-        if (!this.localHistory) this.localHistory = [];
-        this.localHistory.unshift(historyItem);
-
-        this.updateAnalysisHistoryDisplay();
-
-        // Refresh dashboard transactions if we're also updating that
-        if (document.getElementById('dashboard').classList.contains('active')) {
-            this.loadDashboard();
-        }
-    }
-
-    updateAnalysisHistoryDisplay() {
-        const container = document.getElementById('analysisHistoryList');
-        if (!container) return;
-
-        if (!this.analysisHistory || this.analysisHistory.length === 0) {
-            container.innerHTML = '<div style="padding: 1rem; text-align: center; color: #718096;">No transactions analyzed yet.</div>';
-            return;
-        }
-
-        container.innerHTML = this.analysisHistory.map(txn => `
-            <div class="transaction-item">
-                <div class="transaction-info">
-                    <div class="transaction-id">${txn.id}</div>
-                    <div class="transaction-details">
-                        ${txn.merchant} • ${txn.location} • ${txn.timestamp}
-                    </div>
-                </div>
-                <div class="transaction-amount">₹${txn.amount.toLocaleString()}</div>
-                <div class="transaction-status ${txn.status}">${txn.status.toUpperCase()}</div>
-            </div>
-        `).join('');
     }
 
     // New method to handle the Analyze Transaction button click
@@ -781,167 +828,6 @@ class FraudDetectionApp {
         `).join('');
 
         container.innerHTML = cardsHtml;
-    }
-
-    async loadUsers() {
-        try {
-            this.showLoading();
-            const response = await fetch('http://localhost:3000/api/users');
-            if (response.ok) {
-                const data = await response.json();
-                this.renderUsersList(data.users || []);
-            } else {
-                this.showToast('Failed to load users', 'error');
-            }
-        } catch (error) {
-            console.error('Error loading users:', error);
-            this.showToast('Error connecting to Server', 'error');
-        } finally {
-            this.hideLoading();
-        }
-    }
-
-    renderUsersList(users) {
-        const container = document.getElementById('usersList');
-        if (!container) return;
-
-        if (users.length === 0) {
-            container.innerHTML = '<div style="padding: 1rem; text-align: center; color: #718096;">No users found.</div>';
-            return;
-        }
-
-        container.innerHTML = users.map(u => `
-            <div class="transaction-item">
-                <div class="transaction-info">
-                    <div class="transaction-id">${u.name} <span class="risk-badge ${u.role === 'admin' ? 'high' : 'low'}">${u.role.toUpperCase()}</span></div>
-                    <div class="transaction-details">
-                        ${u.email} • @${u.username} • Created: ${new Date(u.created_at).toLocaleDateString()}
-                    </div>
-                </div>
-                ${u.role !== 'admin' ? `
-                <div style="display: flex; gap: 0.5rem;">
-                    <button class="btn btn-sm" onclick="if(window.fraudApp) window.fraudApp.openEditUserModal('${u.id}', '${u.name.split(' ')[0]}', '${u.name.split(' ').slice(1).join(' ')}', '${u.role}')" style="background: #e2e8f0; color: #4a5568; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer;">Edit</button>
-                    <button class="btn btn-sm" onclick="if(window.fraudApp) window.fraudApp.deleteUser('${u.id}')" style="background: #ff4757; color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer;">Delete</button>
-                </div>
-                ` : '<span style="color: #a0aec0; font-size: 0.875rem;">Cannot modify admin</span>'}
-            </div>
-        `).join('');
-    }
-
-    openCreateUserModal() {
-        document.getElementById('userModalTitle').innerText = 'Add User';
-        document.getElementById('userForm').reset();
-        document.getElementById('modalUserId').value = '';
-        document.getElementById('modalEmailGroup').style.display = 'block';
-        document.getElementById('modalUsernameGroup').style.display = 'block';
-        document.getElementById('modalPasswordGroup').style.display = 'block';
-        document.getElementById('modalEmail').required = true;
-        document.getElementById('modalUsername').required = true;
-        document.getElementById('modalPassword').required = true;
-
-        document.getElementById('userModal').style.display = 'flex';
-
-        const form = document.getElementById('userForm');
-        form.onsubmit = (e) => {
-            e.preventDefault();
-            this.handleUserFormSubmit();
-        };
-    }
-
-    openEditUserModal(userId, firstName, lastName, role) {
-        document.getElementById('userModalTitle').innerText = 'Edit User';
-        document.getElementById('userForm').reset();
-        document.getElementById('modalUserId').value = userId;
-        document.getElementById('modalFirstName').value = firstName;
-        document.getElementById('modalLastName').value = lastName;
-        document.getElementById('modalRole').value = role;
-
-        document.getElementById('modalEmailGroup').style.display = 'none';
-        document.getElementById('modalEmail').required = false;
-        document.getElementById('modalUsernameGroup').style.display = 'none';
-        document.getElementById('modalUsername').required = false;
-        document.getElementById('modalPasswordGroup').style.display = 'none';
-        document.getElementById('modalPassword').required = false;
-
-        document.getElementById('userModal').style.display = 'flex';
-
-        const form = document.getElementById('userForm');
-        form.onsubmit = (e) => {
-            e.preventDefault();
-            this.handleUserFormSubmit();
-        };
-    }
-
-    closeUserModal() {
-        document.getElementById('userModal').style.display = 'none';
-    }
-
-    async handleUserFormSubmit() {
-        const userId = document.getElementById('modalUserId').value;
-        const data = {
-            firstName: document.getElementById('modalFirstName').value,
-            lastName: document.getElementById('modalLastName').value,
-            role: document.getElementById('modalRole').value
-        };
-
-        try {
-            this.showLoading();
-            let response;
-            if (userId) {
-                // Edit mode
-                response = await fetch(`http://localhost:3000/api/users/${userId}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
-                });
-            } else {
-                // Create mode
-                data.email = document.getElementById('modalEmail').value;
-                data.username = document.getElementById('modalUsername').value;
-                data.password = document.getElementById('modalPassword').value;
-                response = await fetch('http://localhost:3000/api/users', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(data)
-                });
-            }
-
-            if (response.ok) {
-                this.showToast(`User ${userId ? 'updated' : 'created'} successfully`, 'success');
-                this.closeUserModal();
-                this.loadUsers();
-            } else {
-                const result = await response.json();
-                this.showToast(result.message || 'Failed to save user', 'error');
-            }
-        } catch (error) {
-            console.error('Save user error:', error);
-            this.showToast('Error saving user', 'error');
-        } finally {
-            this.hideLoading();
-        }
-    }
-
-    async deleteUser(userId) {
-        if (!confirm('Are you sure you want to delete this user?')) return;
-
-        try {
-            this.showLoading();
-            const response = await fetch(`http://localhost:3000/api/users/${userId}`, {
-                method: 'DELETE'
-            });
-            if (response.ok) {
-                this.showToast('User deleted successfully', 'success');
-                this.loadUsers();
-            } else {
-                this.showToast('Failed to delete user', 'error');
-            }
-        } catch (error) {
-            console.error('Error deleting user:', error);
-            this.showToast('Error deleting user', 'error');
-        } finally {
-            this.hideLoading();
-        }
     }
 
     showLoading() {

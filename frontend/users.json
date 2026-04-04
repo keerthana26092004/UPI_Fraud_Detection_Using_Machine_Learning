@@ -1,14 +1,4 @@
 {
-  "demo@example.com": {
-    "id": "1",
-    "first_name": "Demo",
-    "last_name": "User",
-    "email": "demo@example.com",
-    "username": "demo",
-    "password_hash": "3c9054a7af2bb3589fbabb99a4d89963:7fbd04f3b63866454f873542129ccf7baba62233255b44caa2970111f88c109c",
-    "created_at": "2026-03-19T08:39:51.724877",
-    "role": "user"
-  },
   "test@example.com": {
     "id": "2",
     "first_name": "Test",
@@ -57,7 +47,7 @@
     "username": "navilan",
     "password_hash": "64f202e0e487430d08fc257c50d4d5e8:ce7035f696d7db7217c35432be26107e94b79f6e4227047bb51fd4b22c35363d",
     "created_at": "2026-03-19T12:24:33.889488",
-    "role": "user"
+    "role": "admin"
   },
   "sarathi@gmail.com": {
     "id": "7",
@@ -68,5 +58,45 @@
     "password_hash": "5344f76d57f7e5bc74249a233ac614d7:81ef67ea34a48a81bcffd16e55f4fa314d92dbc5ca32aaac60187bcb9a3f67fe",
     "created_at": "2026-03-19T19:17:13.432249",
     "role": "admin"
+  },
+  "admin@gmail.com": {
+    "id": "8",
+    "first_name": "admin",
+    "last_name": "1",
+    "email": "admin@gmail.com",
+    "username": "admin1",
+    "password_hash": "2689d9c07fbb970472b1fc0a742ac013:b1fb2dde850b8c2dd0a61c6a0686bf67dafaac32dfec77cd41104bc484209fea",
+    "created_at": "2026-04-04T11:21:34.810165",
+    "role": "admin"
+  },
+  "keerthu@gmail.com": {
+    "id": "9",
+    "first_name": "Keerthu",
+    "last_name": "R",
+    "email": "keerthu@gmail.com",
+    "username": "keerthu",
+    "password_hash": "ce3bf3c49fb2e26b2927e8e1f3fe5e68:6d99abfa84b3f30540e9c61c14701a43de7e040cf857b35a28856ca50eec3100",
+    "created_at": "2026-04-04T12:01:39.921412",
+    "role": "admin"
+  },
+  "john@gmail.com": {
+    "id": "10",
+    "first_name": "john",
+    "last_name": "d",
+    "email": "john@gmail.com",
+    "username": "john",
+    "password_hash": "a622f7f88933bc435f758a71a8694b2b:4c9006fe575779e1e1055572fdaa5da8b2f5a4944405e4167f03e159784280bb",
+    "created_at": "2026-04-04T12:04:44.038650",
+    "role": "admin"
+  },
+  "demo@example.com": {
+    "id": "10",
+    "first_name": "Demo",
+    "last_name": "User",
+    "email": "demo@example.com",
+    "username": "demo",
+    "password_hash": "7367265e32231f50f5736c919d0522e1:8c7d7740cd014df6e434282456215730a3b204ac2c202a2609292ac58cd18a0d",
+    "created_at": "2026-04-04T12:44:39.695624",
+    "role": "user"
   }
 }
